@@ -1,12 +1,10 @@
 // The backend (FastAPI) serves this website and the API on the same address,
 // so every request below is a plain relative fetch() and the login cookie is sent automatically.
 // Open the site through the backend, for example http://localhost:8000, not by double clicking the HTML files.
-//
 // API reference: docs/API.md
 
 
 // Talking to the backend
-
 // Sends a request to /api/... and returns the parsed JSON (or null when there is no body).
 // If the backend answers with an error, this throws an Error whose message is the text from the
 // backend ("Email or password is incorrect.") and whose .status is the HTTP status code.
@@ -33,17 +31,23 @@ async function apiRequest(method, path, body) {
   try {
     data = await response.json();
   } catch (parseError) {
-    // The body was not JSON, so the generic message below is used
+
   }
 
 if (!response.ok) {
     let errorMessage = "Something went wrong. Try again.";
 
     if (data && typeof data.detail === "string") {
-      errorMessage = data.detail;
-    } else if (data && Array.isArray(data.detail) && data.detail.length > 0) {
-      errorMessage = data.detail[0].msg || errorMessage;
-    }
+  errorMessage = data.detail;
+} else if (data && Array.isArray(data.detail) && data.detail.length > 0) {
+  const firstError = data.detail[0];
+  if (firstError.type === "missing" || (firstError.msg && firstError.msg.includes("Field required"))) {
+    errorMessage = "Please fill out all the questions above first";
+  } else {
+    errorMessage = firstError.msg || errorMessage;
+  }
+}
+
 
     const error = new Error(errorMessage);
     error.status = response.status;
@@ -76,9 +80,7 @@ async function runWithLoadingState(submitButton, loadingText, sendRequest) {
   }
 }
 
-
-// The logged in user comes from the backend now (GET /api/auth/me), not from localStorage.
-// Returns { id, name, email }, or null when nobody is logged in.
+// Returns id, name, email , or null when nobody is logged in.
 async function loadCurrentUser() {
   try {
     const data = await apiRequest("GET", "/auth/me");
@@ -107,7 +109,6 @@ function setUpLoginPage() {
     const submitButton = loginForm.querySelector("button[type=submit]");
 
     runWithLoadingState(submitButton, "Logging in…", async function () {
-      // The backend checks the password and throws an error if it is wrong
       await apiRequest("POST", "/auth/login", {
         email: loginForm.email.value.trim(),
         password: loginForm.password.value
@@ -139,7 +140,6 @@ function setUpSignupPage() {
     const submitButton = signupForm.querySelector("button[type=submit]");
 
     runWithLoadingState(submitButton, "Creating your account…", async function () {
-      // Creating the account also logs the user in
       await apiRequest("POST", "/auth/signup", {
         fullName: signupForm.fullName.value.trim(),
         email: signupForm.email.value.trim(),
@@ -151,7 +151,6 @@ function setUpSignupPage() {
   });
 }
 
-// Google button (log in and sign up pages)
 
 function setUpGoogleButton() {
   const googleButton = document.getElementById("googleButton");
@@ -223,7 +222,7 @@ function setUpQuestionnairePage() {
   const progressMessage = document.getElementById("progressMessage");
   const progressFill = document.getElementById("progressFill");
 
-  // Runs every time the user answers something: marks answered questions and updates the progress area
+  // Runs every time the user answers something, by marking answered questions and updates the progress area
   questionnaireForm.addEventListener("input", function () {
     let answeredCount = 0;
 
@@ -266,11 +265,28 @@ function setUpQuestionnairePage() {
     progressFill.style.width = (answeredCount / totalQuestions) * 100 + "%";
   });
 
-  questionnaireForm.addEventListener("submit", function (event) {
+    questionnaireForm.addEventListener("submit", function (event) {
     event.preventDefault();
 
-    
     const questionnaireAnswers = Object.fromEntries(new FormData(questionnaireForm));
+
+    const requiredFields = [
+      "Age",
+      "heightCm",
+      "weightKg",
+      "GenHlth",
+      "HighBP",
+      "HighChol",
+      "Stroke",
+      "HeartDiseaseorAttack",
+    ];
+
+    const hasMissingField = requiredFields.some((field) => !questionnaireAnswers[field]);
+
+    if (hasMissingField) {
+      showFormMessage("Please fill out all the questions above first");
+      return;
+    }
 
     for (const fieldName in questionnaireAnswers) {
       questionnaireAnswers[fieldName] = Number(questionnaireAnswers[fieldName]);
@@ -299,6 +315,7 @@ function setUpQuestionnairePage() {
     });
   });
 }
+
 
 
 // Home page: "Your last result"
@@ -358,7 +375,6 @@ async function setUpHomePage() {
     emptyBox.classList.add("hidden");
     resultCard.classList.remove("hidden");
   } catch (error) {
-    // Keep the default "Nothing here yet." block if no result is available
   }
 }
 
@@ -811,7 +827,7 @@ async function setUpHistoryPage() {
 }
 
 
-// Start the page: find out who is logged in, then set up the parts this page has
+// Start the page, find out who is logged in, then set up the parts this page has
 
 async function startPage() {
   let currentUser = null;
@@ -819,7 +835,7 @@ async function startPage() {
   try {
     currentUser = await loadCurrentUser();
   } catch (error) {
-    // The server can't be reached. Pages that need a login can't work, so they go to the log in page.
+    // If the server can't be reached, pages that need a login can't work, so they go to the log in page.
     console.error(error);
   }
 
