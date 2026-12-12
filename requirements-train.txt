@@ -1,0 +1,4 @@
+# Only for retraining the model on your own computer. Do NOT install on the server.
+-r requirements.txt
+pandas>=2.0
+scikit-learn>=1.4
