@@ -1,0 +1,4 @@
+# Everything the deployed app needs (3 libraries)
+fastapi>=0.110
+uvicorn>=0.29
+numpy>=1.26
