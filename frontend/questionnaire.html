@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Questionnaire | NoDiabeto</title>
+  <link rel="stylesheet" href="style.css?v=8">
+</head>
+<body class="protectedPage">
+
+  <header class="navbar">
+    <a class="brand" href="home.html">NoDiabeto</a>
+    <nav class="navLinks">
+      <a class="navLink" href="home.html">Home</a>
+      <a class="navLink active" href="questionnaire.html">Questionnaire</a>
+      <a class="navLink" href="dashboard.html">Dashboard</a>
+      <a class="navLink" href="history.html">History</a>
+    </nav>
+    <div class="navUser">
+      <span class="avatar" id="userInitial">?</span>
+      <button class="textButton" id="logoutButton" type="button">Log out</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="questionLayout">
+      <aside class="questionAside">
+        <h1>Health check</h1>
+        <p class="mutedText">Answer all 7 questions honestly. Everything stays in your account so you can compare results over time.</p>
+
+        <div class="progressTrack">
+          <div class="progressFill" id="progressFill"></div>
+        </div>
+        <p class="progressText" id="progressText">0 of 7 answered</p>
+        <p class="mutedText" id="progressMessage">Start whenever you're ready.</p>
+      </aside>
+
+      <form class="questionForm" id="questionnaireForm" novalidate>
+  
+        <div class="questionItem">
+          <span class="questionNumber">1</span>
+          <div>
+            <label class="questionText" for="ageSelect">What is your age group?</label>
+            <select id="ageSelect" name="Age" required>
+              <option value="" disabled selected>Select your age range</option>
+              <option value="1">18 to 24</option>
+              <option value="2">25 to 29</option>
+              <option value="3">30 to 34</option>
+              <option value="4">35 to 39</option>
+              <option value="5">40 to 44</option>
+              <option value="6">45 to 49</option>
+              <option value="7">50 to 54</option>
+              <option value="8">55 to 59</option>
+              <option value="9">60 to 64</option>
+              <option value="10">65 to 69</option>
+              <option value="11">70 to 74</option>
+              <option value="12">75 to 79</option>
+              <option value="13">80 or older</option>
+            </select>
+            <p class="whyNote"><strong>Why we ask:</strong> Type 2 diabetes risk rises steadily with age, so the risk will partly depend on age.</p>
+          </div>
+        </div>
+
+        <div class="questionItem">
+          <span class="questionNumber">2</span>
+          <div>
+            <span class="questionText">What is your height and weight?</span>
+            <div class="fieldRow">
+              <label class="formField">
+                <span>Height (cm)</span>
+                <input type="number" name="heightCm" placeholder="e.g. 170" min="100" max="250" step="0.1" required>
+              </label>
+              <label class="formField">
+                <span>Weight (kg)</span>
+                <input type="number" name="weightKg" placeholder="e.g. 68" min="25" max="350" step="0.1" required>
+              </label>
+            </div>
+            <p class="whyNote"><strong>Why we ask:</strong> We use these to calculate your Body Mass Index (BMI), a key indicator of metabolic strain.</p>
+          </div>
+        </div>
+
+       
+        <div class="questionItem">
+          <span class="questionNumber">3</span>
+          <div>
+            <span class="questionText">In general, how would you rate your overall health?</span>
+            <div class="choiceRow">
+              <label class="choice"><input type="radio" name="GenHlth" value="1" required> Excellent</label>
+              <label class="choice"><input type="radio" name="GenHlth" value="2"> Very good</label>
+              <label class="choice"><input type="radio" name="GenHlth" value="3"> Good</label>
+              <label class="choice"><input type="radio" name="GenHlth" value="4"> Fair</label>
+              <label class="choice"><input type="radio" name="GenHlth" value="5"> Poor</label>
+            </div>
+            <p class="whyNote"><strong>Why we ask:</strong> Self rated health captures day to day energy and underlying symptoms.</p>
+          </div>
+        </div>
+
+     
+        <div class="questionItem">
+          <span class="questionNumber">4</span>
+          <div>
+            <span class="questionText">Have you ever been told by a doctor that you have high blood pressure?</span>
+            <div class="choiceRow">
+              <label class="choice"><input type="radio" name="HighBP" value="1" required> Yes</label>
+              <label class="choice"><input type="radio" name="HighBP" value="0"> No</label>
+            </div>
+            <p class="whyNote"><strong>Why we ask:</strong> High blood pressure and insulin resistance frequently develop together and share underlying risk factors.</p>
+          </div>
+        </div>
+
+    
+        <div class="questionItem">
+          <span class="questionNumber">5</span>
+          <div>
+            <span class="questionText">Have you ever been told by a doctor that your blood cholesterol is high?</span>
+            <div class="choiceRow">
+              <label class="choice"><input type="radio" name="HighChol" value="1" required> Yes</label>
+              <label class="choice"><input type="radio" name="HighChol" value="0"> No</label>
+            </div>
+            <p class="whyNote"><strong>Why we ask:</strong> Elevated cholesterol is closely linked to metabolic syndrome and higher diabetes risk.</p>
+          </div>
+        </div>
+
+   
+        <div class="questionItem">
+          <span class="questionNumber">6</span>
+          <div>
+            <span class="questionText">Have you ever been told you had a stroke?</span>
+            <div class="choiceRow">
+              <label class="choice"><input type="radio" name="Stroke" value="1" required> Yes</label>
+              <label class="choice"><input type="radio" name="Stroke" value="0"> No</label>
+            </div>
+            <p class="whyNote"><strong>Why we ask:</strong> A history of stroke reflects vascular stress strongly associated with blood sugar dysregulation.</p>
+          </div>
+        </div>
+
+      
+        <div class="questionItem">
+          <span class="questionNumber">7</span>
+          <div>
+            <span class="questionText">Have you ever had coronary heart disease or a heart attack?</span>
+            <div class="choiceRow">
+              <label class="choice"><input type="radio" name="HeartDiseaseorAttack" value="1" required> Yes</label>
+              <label class="choice"><input type="radio" name="HeartDiseaseorAttack" value="0"> No</label>
+            </div>
+            <p class="whyNote"><strong>Why we ask:</strong> Cardiovascular disease and type 2 diabetes share strong metabolic links.</p>
+          </div>
+        </div>
+
+        <div class="buttonRow">
+          <button class="button buttonCoral" type="submit">See my result</button>
+          <a href="home.html">Cancel</a>
+        </div>
+
+        <p class="formMessage" id="formMessage"></p>
+      </form>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
