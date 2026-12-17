@@ -265,7 +265,7 @@ function setUpQuestionnairePage() {
     progressFill.style.width = (answeredCount / totalQuestions) * 100 + "%";
   });
 
-    questionnaireForm.addEventListener("submit", function (event) {
+      questionnaireForm.addEventListener("submit", function (event) {
     event.preventDefault();
 
     const questionnaireAnswers = Object.fromEntries(new FormData(questionnaireForm));
@@ -277,11 +277,18 @@ function setUpQuestionnairePage() {
       "GenHlth",
       "HighBP",
       "HighChol",
-      "Stroke",
       "HeartDiseaseorAttack",
+      "PhysHlth",
+      "DiffWalk",
+      "PhysActivity",
+      "Education",
     ];
 
-    const hasMissingField = requiredFields.some((field) => !questionnaireAnswers[field]);
+    const hasMissingField = requiredFields.some(
+      (field) =>
+        questionnaireAnswers[field] === undefined ||
+        String(questionnaireAnswers[field]).trim() === ""
+    );
 
     if (hasMissingField) {
       showFormMessage("Please fill out all the questions above first");
@@ -290,6 +297,15 @@ function setUpQuestionnairePage() {
 
     for (const fieldName in questionnaireAnswers) {
       questionnaireAnswers[fieldName] = Number(questionnaireAnswers[fieldName]);
+    }
+
+    if (
+      !Number.isInteger(questionnaireAnswers.PhysHlth) ||
+      questionnaireAnswers.PhysHlth < 0 ||
+      questionnaireAnswers.PhysHlth > 30
+    ) {
+      showFormMessage("Poor physical health days must be a whole number between 0 and 30.");
+      return;
     }
 
     const heightInMeters = questionnaireAnswers.heightCm / 100;
@@ -307,10 +323,7 @@ function setUpQuestionnairePage() {
     const submitButton = questionnaireForm.querySelector("button[type=submit]");
 
     runWithLoadingState(submitButton, "Calculating your result…", async function () {
-      // The backend runs the model, saves the result to this user's history and sends it back.
-      // The dashboard loads the saved result itself, so there is nothing to keep in the browser.
       await apiRequest("POST", "/predictions", questionnaireAnswers);
-
       window.location.href = "dashboard.html";
     });
   });
