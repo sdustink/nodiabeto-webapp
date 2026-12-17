@@ -26,17 +26,17 @@
     <div class="questionLayout">
       <aside class="questionAside">
         <h1>Health check</h1>
-        <p class="mutedText">Answer all 7 questions honestly. Everything stays in your account so you can compare results over time.</p>
+        <p class="mutedText">Answer all 10 questions honestly. Everything stays in your account so you can compare results over time.</p>
 
         <div class="progressTrack">
           <div class="progressFill" id="progressFill"></div>
         </div>
-        <p class="progressText" id="progressText">0 of 7 answered</p>
+        <p class="progressText" id="progressText">0 of 10 answered</p>
         <p class="mutedText" id="progressMessage">Start whenever you're ready.</p>
       </aside>
 
       <form class="questionForm" id="questionnaireForm" novalidate>
-  
+
         <div class="questionItem">
           <span class="questionNumber">1</span>
           <div>
@@ -79,7 +79,6 @@
           </div>
         </div>
 
-       
         <div class="questionItem">
           <span class="questionNumber">3</span>
           <div>
@@ -95,7 +94,6 @@
           </div>
         </div>
 
-     
         <div class="questionItem">
           <span class="questionNumber">4</span>
           <div>
@@ -108,7 +106,6 @@
           </div>
         </div>
 
-    
         <div class="questionItem">
           <span class="questionNumber">5</span>
           <div>
@@ -121,22 +118,8 @@
           </div>
         </div>
 
-   
         <div class="questionItem">
           <span class="questionNumber">6</span>
-          <div>
-            <span class="questionText">Have you ever been told you had a stroke?</span>
-            <div class="choiceRow">
-              <label class="choice"><input type="radio" name="Stroke" value="1" required> Yes</label>
-              <label class="choice"><input type="radio" name="Stroke" value="0"> No</label>
-            </div>
-            <p class="whyNote"><strong>Why we ask:</strong> A history of stroke reflects vascular stress strongly associated with blood sugar dysregulation.</p>
-          </div>
-        </div>
-
-      
-        <div class="questionItem">
-          <span class="questionNumber">7</span>
           <div>
             <span class="questionText">Have you ever had coronary heart disease or a heart attack?</span>
             <div class="choiceRow">
@@ -144,6 +127,62 @@
               <label class="choice"><input type="radio" name="HeartDiseaseorAttack" value="0"> No</label>
             </div>
             <p class="whyNote"><strong>Why we ask:</strong> Cardiovascular disease and type 2 diabetes share strong metabolic links.</p>
+          </div>
+        </div>
+
+        <div class="questionItem">
+          <span class="questionNumber">7</span>
+          <div>
+            <label class="questionText" for="physHlthInput">In the past 30 days, how many days was your physical health not good (including physical illness or injury)?</label>
+            <div class="fieldRow">
+              <label class="formField" for="physHlthInput">
+                <span>Days (0 to 30)</span>
+                <input type="number" id="physHlthInput" name="PhysHlth" placeholder="e.g. 0" min="0" max="30" step="1" required>
+              </label>
+            </div>
+            <p class="whyNote"><strong>Why we ask:</strong> Frequent days of poor physical health can signal ongoing inflammation or symptoms connected to metabolic risk.</p>
+          </div>
+        </div>
+
+        <div class="questionItem">
+          <span class="questionNumber">8</span>
+          <div>
+            <span class="questionText">Do you have serious difficulty walking or climbing stairs?</span>
+            <div class="choiceRow">
+              <label class="choice"><input type="radio" name="DiffWalk" value="1" required> Yes</label>
+              <label class="choice"><input type="radio" name="DiffWalk" value="0"> No</label>
+            </div>
+            <p class="whyNote"><strong>Why we ask:</strong> Mobility limitations often correlate with lower daily movement and higher insulin resistance risk.</p>
+          </div>
+        </div>
+
+        <div class="questionItem">
+          <span class="questionNumber">9</span>
+          <div>
+            <span class="questionText">In the past 30 days, did you do any physical activity or exercise outside of your regular job?</span>
+            <div class="choiceRow">
+              <label class="choice"><input type="radio" name="PhysActivity" value="1" required> Yes</label>
+              <label class="choice"><input type="radio" name="PhysActivity" value="0"> No</label>
+            </div>
+            <p class="whyNote"><strong>Why we ask:</strong> Regular physical activity helps your body use insulin effectively and lowers type 2 diabetes risk.</p>
+          </div>
+        </div>
+
+        <div class="questionItem">
+          <span class="questionNumber">10</span>
+          <div>
+            <label class="questionText" for="educationSelect">What is the highest grade or year of school you completed?</label>
+            <select id="educationSelect" name="Education" required>
+              <option value="" disabled selected>Select your education level</option>
+              <option value="1">Never attended school or kindergarten</option>
+              <option value="2">SD (grades 1 to 6) or SMP (grades 7 to 8)</option>
+              <option value="3">Finished SMP (grade 9) or SMA/SMK (grades 10 to 11)</option>
+              <option value="4">Finished SMA/SMK (grade 12)</option>
+              <option value="5">Some university (1 to 3 years) or D1 to D3</option>
+              <option value="6">Finished university or higher (S1/D4, S2, S3)</option>
+
+            </select>
+            <p class="whyNote"><strong>Why we ask:</strong> Education often connects to broader factors, like living conditions and access to medical care that influences diabetes risk</p>
           </div>
         </div>
 
