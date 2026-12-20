@@ -265,7 +265,7 @@ function setUpQuestionnairePage() {
     progressFill.style.width = (answeredCount / totalQuestions) * 100 + "%";
   });
 
-      questionnaireForm.addEventListener("submit", function (event) {
+    questionnaireForm.addEventListener("submit", function (event) {
     event.preventDefault();
 
     const questionnaireAnswers = Object.fromEntries(new FormData(questionnaireForm));
@@ -278,17 +278,13 @@ function setUpQuestionnairePage() {
       "HighBP",
       "HighChol",
       "HeartDiseaseorAttack",
-      "PhysHlth",
       "DiffWalk",
+      "PhysHlth",
       "PhysActivity",
       "Education",
     ];
 
-    const hasMissingField = requiredFields.some(
-      (field) =>
-        questionnaireAnswers[field] === undefined ||
-        String(questionnaireAnswers[field]).trim() === ""
-    );
+    const hasMissingField = requiredFields.some((field) => !questionnaireAnswers[field]);
 
     if (hasMissingField) {
       showFormMessage("Please fill out all the questions above first");
@@ -299,12 +295,10 @@ function setUpQuestionnairePage() {
       questionnaireAnswers[fieldName] = Number(questionnaireAnswers[fieldName]);
     }
 
-    if (
-      !Number.isInteger(questionnaireAnswers.PhysHlth) ||
-      questionnaireAnswers.PhysHlth < 0 ||
-      questionnaireAnswers.PhysHlth > 30
-    ) {
-      showFormMessage("Poor physical health days must be a whole number between 0 and 30.");
+    const poorHealthDays = questionnaireAnswers.PhysHlth;
+
+    if (!Number.isInteger(poorHealthDays) || poorHealthDays < 0 || poorHealthDays > 30) {
+      showFormMessage("Days of poor physical health must be a whole number from 0 to 30.");
       return;
     }
 
@@ -323,7 +317,10 @@ function setUpQuestionnairePage() {
     const submitButton = questionnaireForm.querySelector("button[type=submit]");
 
     runWithLoadingState(submitButton, "Calculating your result…", async function () {
+      // The backend runs the model, saves the result to this user's history and sends it back.
+      // The dashboard loads the saved result itself, so there is nothing to keep in the browser.
       await apiRequest("POST", "/predictions", questionnaireAnswers);
+
       window.location.href = "dashboard.html";
     });
   });

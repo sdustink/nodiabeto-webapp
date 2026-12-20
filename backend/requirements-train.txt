@@ -1,4 +1,7 @@
-# Only for retraining the model on your own computer. Do NOT install on the server.
+# Only for converting the notebook's model (ml/export_model.py) on your own computer.
+# Do NOT install these on the server.
 -r requirements.txt
 pandas>=2.0
 scikit-learn>=1.4
+xgboost>=2.0
+joblib>=1.3

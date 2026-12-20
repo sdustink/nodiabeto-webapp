@@ -1,5 +1,4 @@
 """Loads model.pkl and turns questionnaire answers into a full result."""
-import itertools
 import math
 import pickle
 from functools import lru_cache
@@ -8,76 +7,84 @@ from pathlib import Path
 import numpy as np
 
 from . import config, content
-from .features import MODEL_FEATURES, RAW_INPUTS, build_model_matrix
-from .forest import CompactForest
+from .arrays import unpack, unpack_tree
+from .boost import CompactBoost
+from .features import RAW_INPUTS, build_model_matrix
+
+
+def adjust_to_prevalence(p, real=config.REAL_PREVALENCE, train=config.TRAIN_PREVALENCE):
+    """Convert a probability from the 50/50-trained model to the real-world base rate
+    (same formula as the notebook's diabetes_features.adjust_to_prevalence)."""
+    p = np.clip(np.asarray(p, dtype=float), 1e-6, 1 - 1e-6)
+    odds = p / (1 - p) * (real / (1 - real)) / (train / (1 - train))
+    return odds / (1 + odds)
 
 
 class RiskModel:
     def __init__(self, path: Path):
         with open(path, "rb") as handle:
-            bundle = pickle.load(handle)  # only load model files you trained yourself
+            bundle = pickle.load(handle)  # only load model files you made yourself
 
-        if list(bundle["features"]) != MODEL_FEATURES:
+        if list(bundle["raw_inputs"]) != RAW_INPUTS:
             raise RuntimeError(
-                "model.pkl was trained on different features than app/features.py. "
-                "Run `python ml/train_model.py` again."
+                "model.pkl expects different questions than app/features.py. "
+                "Run `python ml/export_model.py` again."
             )
-        self.forest = CompactForest.from_dict(bundle["forest"])
-        self.background = np.asarray(bundle["background"], dtype=float)  # (B, 7) raw answers
+        self.boost = CompactBoost.from_dict(unpack_tree(bundle["boost"]))
+        spec = bundle["spec"]
+        self.spec = {
+            "columns": list(spec["columns"]),
+            **{k: unpack(spec[k]).astype(float) for k in ("center", "scale", "mul", "add")},
+        }
+        self.background = unpack(bundle["background"]).astype(float)  # (B, 10) raw answers
         self.metrics = bundle.get("metrics", {})
 
         n = len(RAW_INPUTS)
-        # All 2^n on/off combinations of the raw answers, used for the explanation.
-        self._masks = np.array(list(itertools.product([False, True], repeat=n)))   # (128, 7)
-        self._mask_index = {tuple(m): i for i, m in enumerate(self._masks)}
-        self._shapley_weights = [
-            math.factorial(k) * math.factorial(n - k - 1) / math.factorial(n) for k in range(n)
-        ]
+        ids = np.arange(2 ** n)
+        # masks[m, i] is True when answer i is "switched on" in combination m
+        self._masks = ((ids[:, None] >> np.arange(n)) & 1).astype(bool)
+        popcount = self._masks.sum(axis=1)
+        # Shapley weight of a combination with k answers on, for n players: k!(n-k-1)!/n!
+        self._weights = np.array([math.factorial(k) * math.factorial(n - k - 1) / math.factorial(n)
+                                  for k in range(n)])
+        self._ids, self._popcount = ids, popcount
 
     # Prediction
 
     def _score(self, raw_rows) -> np.ndarray:
-        """Probability of class 1 (diabetes or prediabetes) for each raw row."""
-        return self.forest.predict_proba1(build_model_matrix(raw_rows))
+        """Probability of diabetes (class 1) for each raw row."""
+        return self.boost.predict_proba1(build_model_matrix(raw_rows, self.spec))
 
     # Explanation
 
     def explain(self, raw_vector) -> tuple:
-        """Exact Shapley values of the 7 answers, in score points.
+        """Exact Shapley values of the 10 answers, in score points.
 
         Each answer is compared with a typical respondent without diabetes (the reference
         sample saved in model.pkl): positive means it pushes the score up, negative means
         it pulls it down. The values add up to (this score - the reference average score).
-        Returns (impacts list in RAW_INPUTS order, reference average score in points).
+        Returns (impacts in RAW_INPUTS order, reference average score in points).
         """
         x = np.asarray(raw_vector, dtype=float)
         n_masks, n = self._masks.shape
         n_bg = len(self.background)
 
-        # For every combination, take the answers marked True from the person and the
-        # rest from each reference row, then average the model's scores.
+        # For every combination, take the answers marked on from the person and the rest
+        # from each reference row, then average the model's scores.
         mixed = np.where(self._masks[:, None, :], x[None, None, :], self.background[None, :, :])
         values = self._score(mixed.reshape(-1, n)).reshape(n_masks, n_bg).mean(axis=1)
 
         impacts = []
         for i in range(n):
-            total = 0.0
-            for mask_id, mask in enumerate(self._masks):
-                if mask[i]:
-                    continue
-                with_i = mask.copy()
-                with_i[i] = True
-                size = int(mask.sum())
-                total += self._shapley_weights[size] * (
-                    values[self._mask_index[tuple(with_i)]] - values[mask_id]
-                )
-            impacts.append(total * 100)
+            without = self._ids[~self._masks[:, i]]
+            gain = values[without | (1 << i)] - values[without]
+            impacts.append(float((self._weights[self._popcount[without]] * gain).sum()) * 100)
         return impacts, float(values[0] * 100)
 
     # Full result
 
     def predict(self, inputs: dict) -> dict:
-        """inputs: the 7 validated answers. Returns the result shown on the dashboard."""
+        """inputs: the 10 validated answers. Returns the result shown on the dashboard."""
         raw = [float(inputs[name]) for name in RAW_INPUTS]
         probability = float(self._score([raw])[0])
 
@@ -104,6 +111,7 @@ class RiskModel:
             "riskScore": risk_score,
             "confidence": confidence,
             "baselineScore": round(baseline, 1),
+            "realWorldRisk": round(float(adjust_to_prevalence(probability)) * 100, 1),
             "meaning": content.MEANINGS[level],
             "riskLevels": config.RISK_LEVELS,
             "recommendations": content.build_recommendations(inputs, level),

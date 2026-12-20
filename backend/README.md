@@ -1,8 +1,8 @@
 # NoDiabeto Backend
 
 Backend (FastAPI) untuk aplikasi web **Diabetes Risk Classification**. Backend ini menjalankan model
-Random Forest (`model.pkl`), menyimpan akun dan riwayat prediksi di SQLite, dan sekaligus menyajikan
-file frontend di alamat yang sama.
+XGBoost dari notebook `classification_v3` (disimpan di `model.pkl`), menyimpan akun dan riwayat prediksi
+di SQLite, dan sekaligus menyajikan file frontend di alamat yang sama.
 
 > Alat skrining awal dan edukasi, **bukan** pengganti diagnosis medis.
 
@@ -11,14 +11,15 @@ file frontend di alamat yang sama.
 ```
 app/                 kode backend
   main.py            aplikasi FastAPI + penyajian frontend
-  features.py        4 fitur hitung manual (dipakai training DAN prediksi)
-  forest.py          Random Forest yang berjalan hanya dengan numpy
+  features.py        5 fitur turunan + scaling (menggantikan pipeline notebook, hanya numpy)
+  boost.py           model XGBoost yang berjalan hanya dengan numpy
+  arrays.py          menyimpan array numpy di model.pkl sebagai bytes biasa
   ml_service.py      muat model.pkl, skor risiko, penjelasan faktor
   content.py         teks makna level, saran tindak lanjut
   auth_service.py    akun & sesi login
   prediction_service.py   riwayat, dashboard
   routers/           endpoint /api/...
-ml/train_model.py    melatih ulang model -> model/model.pkl
+ml/export_model.py   mengubah diabetes_model.joblib dari notebook -> model/model.pkl
 model/               model.pkl dan model_metrics.json
 docs/API.md          dokumentasi endpoint
 tests/               pengujian
@@ -26,19 +27,18 @@ tests/               pengujian
 
 ## Ukuran (batas 200 MB)
 
-Hanya 3 library yang dipasang di server: `fastapi`, `uvicorn`, `numpy`. scikit-learn, scipy, dan pandas
-**tidak** dipakai saat berjalan, karena model sudah diekspor ke array numpy (lihat bagian Model).
+Hanya 3 library yang dipasang di server: `fastapi`, `uvicorn`, `numpy`. scikit-learn, xgboost, scipy,
+dan pandas **tidak** dipakai saat berjalan, karena model sudah diekspor ke array numpy.
 
 | Komponen | Ukuran |
 |---|---|
-| Kode + model + dokumentasi (repo ini) | 3,5 MB |
+| Kode + model + dokumentasi (repo ini) | sekitar 0,3 MB |
 | numpy terpasang (termasuk library pendukungnya) | sekitar 70 MB (diukur) |
 | fastapi + uvicorn + dependensinya (pydantic, starlette, dst.) | sekitar 20 MB (perkiraan) |
 | File frontend | sekitar 0,3 MB |
-| **Total** | **sekitar 100 MB** |
+| **Total** | **sekitar 90 MB** |
 
-Frontend (HTML, CSS, JS, 2 gambar) hanya sekitar 0,3 MB. Jika scikit-learn ikut dipasang di server,
-totalnya naik menjadi sekitar 300 MB, jadi jangan lakukan itu.
+Jika scikit-learn, xgboost, dan scipy ikut dipasang di server, totalnya melewati 200 MB. Jangan lakukan itu.
 
 ## Menjalankan di komputer sendiri
 
@@ -56,56 +56,81 @@ totalnya naik menjadi sekitar 300 MB, jadi jangan lakukan itu.
    uvicorn app.main:app --reload
    ```
 4. Buka **http://localhost:8000** (jangan klik dua kali file HTML). Dokumentasi interaktif: `/docs`.
+   `http://localhost:8000/api/health` menampilkan nama model yang sedang dipakai.
 
-## Fitur model
+## Memasang model dari notebook
 
-Dari form diambil 7 jawaban: `Age`, `BMI`, `GenHlth`, `HighBP`, `HighChol`, `Stroke`, `HeartDiseaseorAttack`.
-Backend menghitung 4 fitur (`app/features.py`), lalu 8 fitur ini masuk ke model:
+`model.pkl` hanya berisi array numpy, bukan objek scikit-learn. Untuk membuatnya dari notebook:
 
-| Fitur | Rumus |
+1. Dari hasil notebook (folder `/kaggle/working`), unduh `diabetes_model.joblib`,
+   `diabetes_features.py`, dan `model_metadata.json`. Taruh ketiganya di satu folder.
+2. Di komputer sendiri (bukan di server), dari folder `backend`:
+   ```bash
+   pip install -r requirements-train.txt
+   python ml/export_model.py --model C:\lokasi\diabetes_model.joblib
+   ```
+   Skrip ini memakai `../eda/train.csv` dan `../eda/test.csv` secara otomatis.
+3. Skrip membandingkan salinan numpy dengan pipeline asli pada seluruh data test. Jika selisih
+   probabilitas lebih dari 0,0001, skrip berhenti dan **tidak** menyimpan apa pun. Jika berhasil,
+   `model/model.pkl` dan `model/model_metrics.json` diganti.
+
+Model sudah dilatih di notebook, jadi tidak ada proses training di sini. Skrip ekspor hanya menangani
+model akhir XGBoost. Jika notebook dijalankan ulang dan model akhirnya berganti jenis, hubungi pengembang
+backend.
+
+## Pertanyaan dan fitur model
+
+Form mengirim 10 jawaban: `GenHlth`, `HighBP`, `BMI`, `HighChol`, `DiffWalk`, `Age`,
+`HeartDiseaseorAttack`, `PhysHlth`, `Education`, `PhysActivity`. BMI dihitung frontend dari tinggi dan berat.
+
+Pipeline di notebook menambah 5 fitur turunan sendiri, jadi frontend tidak perlu mengirimnya. Backend
+menghitung ulang dengan rumus yang sama (`app/features.py`), lalu menerapkan scaling yang sama:
+
+| Fitur turunan | Rumus |
 |---|---|
-| `age_bmi_interaction` | kode Age x BMI |
-| `poor_health` | 1 jika GenHlth 4 atau 5, selain itu 0 |
-| `cardio_burden` | HighBP + HighChol + Stroke + HeartDiseaseorAttack (0 sampai 4) |
-| `bp_and_chol` | 1 jika HighBP = 1 **dan** HighChol = 1, selain itu 0 |
-| `GenHlth`, `HighBP`, `BMI`, `Age` | langsung dari form |
+| `poor_health` | GenHlth 4 atau 5 |
+| `poor_and_limited` | poor_health dan DiffWalk |
+| `bp_and_chol` | HighBP dan HighChol |
+| `low_education` | Education 4 atau kurang |
+| `inactive_obese` | PhysActivity = 0 dan BMI 30 atau lebih |
 
-## Model dan evaluasi
+Kecocokan dengan kode notebook diuji di `tests/test_features.py`.
 
-Random Forest (200 pohon, `max_depth=10`, `min_samples_leaf=25`), dilatih dari `train.csv` hasil EDA,
-dievaluasi sekali pada `test.csv` (13.812 baris, threshold 0,5):
+## Hasil di notebook
 
-| Accuracy | Precision | Recall | F1 | AUC-ROC |
+XGBoost (hasil tuning, 15 fitur), dievaluasi sekali pada test set (13.812 baris, threshold 0,5):
+
+| Accuracy | Precision | Recall | F1 macro | AUC-ROC |
 |---|---|---|---|---|
-| 0,741 | 0,727 | 0,784 | 0,755 | 0,815 |
+| 0,743 | 0,726 | 0,794 | 0,742 | 0,818 |
 
-Hiperparameter dipilih lewat 3-fold CV di data train saja. Setelah training, `train_model.py` menyalin
-pohon-pohonnya ke array numpy biasa dan menyimpannya di `model.pkl` (3,5 MB), lalu memastikan probabilitasnya
-sama dengan scikit-learn (selisih maksimum 5e-9) sebelum menyimpan. Server membaca array ini lewat
-`app/forest.py`, sehingga tidak butuh scikit-learn dan tidak terpengaruh perbedaan versinya. Detail tambahan (confusion matrix, feature
-importance) ada di `model/model_metrics.json`.
+Pada jawaban yang "yakin" (di luar zona ragu), cakupan sekitar 77% dan akurasi sekitar 80%.
+Setelah menjalankan `export_model.py`, angka dari model yang benar-benar terpasang ada di
+`model/model_metrics.json`.
 
 ## Hasil yang dikirim ke frontend
 
-* **Skor risiko** = probabilitas kelas 1 (diabetes atau prediabetes) dalam persen.
-* **Level**: Low (<30), Moderate (30-49), High (50-69), Very high (70+). Batas bisa diubah di
-  `RISK_LEVELS` pada `app/config.py`. Pada test set, tingkat diabetes sebenarnya di keempat band ini
-  sekitar 13%, 42%, 61%, dan 81%.
-* **Penjelasan faktor (explainable AI)**: nilai Shapley eksak untuk 7 jawaban, dibandingkan dengan responden
-  tanpa diabetes pada sampel acuan yang disimpan di `model.pkl`. Positif = menaikkan skor.
+* **Skor risiko** = probabilitas diabetes dari model, dalam persen. Skala ini mengikuti data latih 50/50.
+  `realWorldRisk` adalah perkiraan peluang pada populasi sebenarnya (rumus `adjust_to_prevalence` notebook,
+  prevalensi 13,93%). Frontend saat ini belum menampilkannya.
+* **Level** (batas di `RISK_LEVELS`, `app/config.py`, diambil dari notebook bagian 13):
+
+  | Level | Skor | Arti |
+  |---|---|---|
+  | Low | di bawah 39 | model cukup yakin: tidak diabetes |
+  | Moderate | 39 sampai 50 | zona ragu, condong tidak |
+  | High | 51 sampai 63 | zona ragu, condong ya |
+  | Very high | 64 ke atas | model cukup yakin: diabetes |
+
+  Zona ragu di notebook adalah 0,385 sampai 0,635; dibulatkan ke 39 dan 64 karena frontend menampilkan
+  bilangan bulat. Semua level di atas Low menyarankan tes gula darah.
+* **Penjelasan faktor (explainable AI)**: nilai Shapley eksak untuk 10 jawaban, dibandingkan dengan 32
+  responden tanpa diabetes yang dipilih merata menurut skor model, sehingga skor dasarnya sama dengan
+  rata-rata semua responden tanpa diabetes. Positif = menaikkan skor.
 * **Saran**: berbasis aturan (`app/content.py`) dari jawaban dan level risiko.
 
-## Melatih ulang model
-
-Hanya bila ingin mengubah pengaturan atau data model. Lakukan di komputer sendiri, bukan di server.
-
-```bash
-pip install -r requirements-train.txt
-# otomatis memakai ../eda/train.csv dan ../eda/test.csv
-python ml/train_model.py
-```
-
-Muat file `.pkl` hanya dari sumber yang Anda percaya, karena pickle dapat menjalankan kode.
+Satu prediksi memakan sekitar 1 detik di laptop, hampir seluruhnya untuk penjelasan faktor. Jumlah
+responden acuan diatur lewat `BACKGROUND_SIZE` di `ml/export_model.py`.
 
 ## Pengaturan (environment variable)
 
@@ -119,9 +144,10 @@ Muat file `.pkl` hanya dari sumber yang Anda percaya, karena pickle dapat menjal
 
 ## Deploy
 
-Atur *root directory* layanan hosting ke `backend`. Perintah start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Pada layanan seperti Render atau
-Railway, disk bersifat sementara, sehingga file SQLite hilang saat redeploy. Pasang persistent disk dan
-arahkan `DATABASE_PATH` ke sana, atau ganti ke database terkelola.
+Atur *root directory* layanan hosting ke `backend`. Perintah start:
+`uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Pada layanan seperti Render atau Railway, disk bersifat
+sementara, sehingga file SQLite hilang saat redeploy. Pasang persistent disk dan arahkan `DATABASE_PATH`
+ke sana, atau ganti ke database terkelola.
 
 ## Pengujian
 
@@ -129,9 +155,14 @@ arahkan `DATABASE_PATH` ke sana, atau ganti ke database terkelola.
 python -m unittest discover -s tests -t .
 ```
 
+Satu tes membandingkan fitur dengan kode notebook dan dilewati otomatis bila scikit-learn dan pandas
+tidak terpasang. Tes lainnya hanya butuh numpy.
+
 ## Keterbatasan
 
-* Dataset (BRFSS 2015, Amerika Serikat) berupa sampel 50/50, jadi skor **bukan** peluang sebenarnya
-  pada populasi, melainkan indikator risiko relatif.
-* Kelas 1 menggabungkan diabetes dan prediabetes.
-* Model hanya memakai 7 jawaban; hasil tidak menggantikan tes gula darah.
+* Dataset (BRFSS 2015, Amerika Serikat) berupa sampel 50/50, jadi skor adalah indikator risiko relatif,
+  bukan peluang pada populasi. Untuk peluang perkiraan, lihat `realWorldRisk`.
+* Label 1 hanya diabetes yang terdiagnosis. Responden prediabetes ada di label 0.
+* `GenHlth`, `DiffWalk`, dan `PhysHlth` bisa sebagian merupakan akibat dari diagnosis (catatan di notebook),
+  jadi klaim "memprediksi sebelum diagnosis" perlu hati-hati.
+* Akurasi keseluruhan sekitar 74%. Hasil adalah tingkat risiko untuk skrining, bukan diagnosis.

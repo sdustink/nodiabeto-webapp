@@ -7,7 +7,8 @@ from app import auth_service, database, prediction_service, security
 from app.errors import ApiError
 from app.ml_service import get_model
 
-ANSWERS = dict(Age=5, BMI=28.0, GenHlth=3, HighBP=1, HighChol=0, Stroke=0, HeartDiseaseorAttack=0)
+ANSWERS = dict(GenHlth=3, HighBP=1, BMI=28.0, HighChol=0, DiffWalk=0, Age=5,
+               HeartDiseaseorAttack=0, PhysHlth=2, Education=5, PhysActivity=1)
 
 
 class ServiceTestCase(unittest.TestCase):

@@ -1,55 +1,39 @@
-"""Feature engineering shared by training and serving.
+"""Turns the 10 questionnaire answers into the columns the model was trained on.
 
-The same function builds the model input in both places, so the training
-data and the live predictions can never drift apart.
-
-Form inputs (7 raw answers):
-    Age (code 1-13), BMI, GenHlth (1-5), HighBP, HighChol, Stroke, HeartDiseaseorAttack
-
-Model inputs (8 features, in this exact order):
-    age_bmi_interaction, poor_health, cardio_burden, bp_and_chol,
-    GenHlth, HighBP, BMI, Age
+This repeats, with numpy only, what the notebook's pipeline does inside the saved
+model: FeatureBuilder (5 engineered features) and the scalers. Using the saved
+pipeline directly would need scikit-learn + xgboost + scipy, over 200 MB.
+tests/test_features.py checks this file against the notebook's own module.
 """
 import numpy as np
 
-# Order of the raw answers used everywhere an array of raw inputs is passed around.
-RAW_INPUTS = ["Age", "BMI", "GenHlth", "HighBP", "HighChol", "Stroke", "HeartDiseaseorAttack"]
-
-# Order of the columns the model was trained on. Do not reorder without retraining.
-MODEL_FEATURES = [
-    "age_bmi_interaction",
-    "poor_health",
-    "cardio_burden",
-    "bp_and_chol",
-    "GenHlth",
-    "HighBP",
-    "BMI",
-    "Age",
-]
+# The 10 answers, in the order of "input_columns" in the notebook's model_metadata.json.
+RAW_INPUTS = ["GenHlth", "HighBP", "BMI", "HighChol", "DiffWalk",
+              "Age", "HeartDiseaseorAttack", "PhysHlth", "Education", "PhysActivity"]
 
 
-def build_model_matrix(raw):
-    """Turn raw answers into the model matrix.
-
-    raw: array-like of shape (n, 7) with columns in RAW_INPUTS order
-         (a single row of shape (7,) is accepted too).
-    returns: float array of shape (n, 8) with columns in MODEL_FEATURES order.
-    """
+def derive_columns(raw) -> dict:
+    """All 15 model columns by name. raw: array (n, 10) in RAW_INPUTS order."""
     raw = np.atleast_2d(np.asarray(raw, dtype=float))
-    age, bmi, gen_hlth, high_bp, high_chol, stroke, heart = (raw[:, i] for i in range(7))
+    cols = {name: raw[:, i] for i, name in enumerate(RAW_INPUTS)}
+    poor_health = (cols["GenHlth"] >= 4).astype(float)                       # GenHlth is 4 or 5
+    cols["poor_health"] = poor_health
+    cols["poor_and_limited"] = poor_health * cols["DiffWalk"]                # poor health and DiffWalk
+    cols["bp_and_chol"] = cols["HighBP"] * cols["HighChol"]                  # both = 1
+    cols["low_education"] = (cols["Education"] <= 4).astype(float)           # high school or less
+    cols["inactive_obese"] = (1 - cols["PhysActivity"]) * (cols["BMI"] >= 30)  # no activity and BMI >= 30
+    return cols
 
-    age_bmi_interaction = age * bmi                                  # Age code times BMI
-    poor_health = (gen_hlth >= 4).astype(float)                      # GenHlth of 4 or 5
-    cardio_burden = high_bp + high_chol + stroke + heart             # 0 to 4
-    bp_and_chol = ((high_bp == 1) & (high_chol == 1)).astype(float)  # both = 1, else 0
 
-    return np.column_stack([
-        age_bmi_interaction,
-        poor_health,
-        cardio_burden,
-        bp_and_chol,
-        gen_hlth,
-        high_bp,
-        bmi,
-        age,
-    ])
+def build_model_matrix(raw, spec: dict) -> np.ndarray:
+    """Model input matrix (float32, shape (n, 15)).
+
+    spec comes from model.pkl: "columns" (names, in the order the model expects) and the
+    per-column scaling ((x - center) / scale) * mul + add. The scaling is the same as
+    sklearn's RobustScaler (BMI), MinMaxScaler (GenHlth, Age, PhysHlth, Education) and
+    passthrough (0/1 flags), written as one formula so no scikit-learn is needed.
+    """
+    cols = derive_columns(raw)
+    x = np.column_stack([cols[name] for name in spec["columns"]])
+    x = ((x - spec["center"]) / spec["scale"]) * spec["mul"] + spec["add"]
+    return x.astype(np.float32)

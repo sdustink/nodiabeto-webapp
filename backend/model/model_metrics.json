@@ -1,37 +1,48 @@
 {
-  "model": "RandomForestClassifier",
-  "features": [
-    "age_bmi_interaction",
-    "poor_health",
-    "cardio_burden",
-    "bp_and_chol",
+  "model": "XGBoost",
+  "stage": "modified (tuned)",
+  "inputs": [
     "GenHlth",
     "HighBP",
     "BMI",
-    "Age"
+    "HighChol",
+    "DiffWalk",
+    "Age",
+    "HeartDiseaseorAttack",
+    "PhysHlth",
+    "Education",
+    "PhysActivity"
   ],
-  "train_rows": 55245,
+  "model_columns": [
+    "BMI",
+    "GenHlth",
+    "Age",
+    "PhysHlth",
+    "Education",
+    "HighBP",
+    "HighChol",
+    "DiffWalk",
+    "HeartDiseaseorAttack",
+    "PhysActivity",
+    "poor_health",
+    "poor_and_limited",
+    "bp_and_chol",
+    "low_education",
+    "inactive_obese"
+  ],
+  "n_trees": 600,
+  "reference_mean_score": 34.4,
   "test_rows": 13812,
-  "accuracy": 0.7409,
-  "precision": 0.7272,
-  "recall": 0.7843,
-  "f1": 0.7547,
-  "auc_roc": 0.8152,
-  "train_accuracy": 0.7516,
-  "confusion_matrix": {
-    "tn": 4727,
-    "fp": 2065,
-    "fn": 1514,
-    "tp": 5506
+  "test_accuracy": 0.7428,
+  "test_auc_roc": 0.818,
+  "thresholds": {
+    "default": 0.5,
+    "accuracy_optimal": 0.51,
+    "screening_recall_0.85": 0.43
   },
-  "feature_importance": {
-    "age_bmi_interaction": 0.1853,
-    "poor_health": 0.0791,
-    "cardio_burden": 0.1943,
-    "bp_and_chol": 0.0618,
-    "GenHlth": 0.2003,
-    "HighBP": 0.139,
-    "BMI": 0.0925,
-    "Age": 0.0478
-  }
+  "uncertain_range": null,
+  "cv_accuracy": null,
+  "notebook_test": null,
+  "confident_subset": null,
+  "sklearn_version_of_original": "1.6.1"
 }

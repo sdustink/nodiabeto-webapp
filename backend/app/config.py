@@ -31,13 +31,22 @@ SESSION_DAYS = int(os.getenv("SESSION_DAYS", "7"))
 # Set COOKIE_SECURE=true when the site is served over HTTPS (any real deployment).
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 
-# A score is placed in the last band whose minScore it reaches.
-# The model is trained on a 50/50 sample, so 50 is its decision boundary.
-# On the held-out test set the real diabetes rate in these bands was about
-# 13% (<30), 42% (30-49), 61% (50-69) and 81% (70+).
+# Share of diagnosed diabetes in the full BRFSS 2015 file, and in the 50/50 training file.
+# Used to turn the model score into an approximate real-world probability.
+REAL_PREVALENCE = 0.1393
+TRAIN_PREVALENCE = 0.5
+
+# A score (model probability x 100) is placed in the last band whose minScore it reaches.
+# The cut-offs come from the notebook (section 13): the "uncertain" zone is 0.385 to 0.635
+# and the accuracy-optimal cut-off is 0.51. The frontend prints whole numbers, so 38.5 and
+# 63.5 are rounded up to 39 and 64.
+#   Low        model is fairly sure: no diabetes
+#   Moderate   uncertain zone, leaning no
+#   High       uncertain zone, leaning yes (predicted positive)
+#   Very high  model is fairly sure: diabetes
 RISK_LEVELS = [
     {"name": "Low", "minScore": 0},
-    {"name": "Moderate", "minScore": 30},
-    {"name": "High", "minScore": 50},
-    {"name": "Very high", "minScore": 70},
+    {"name": "Moderate", "minScore": 39},
+    {"name": "High", "minScore": 51},
+    {"name": "Very high", "minScore": 64},
 ]
