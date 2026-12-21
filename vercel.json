@@ -1,15 +1,16 @@
 {
-  "framework": null,
-  "buildCommand": null,
-  "outputDirectory": "frontend",
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/", "destination": "/login.html" }
-  ],
-  "functions": {
-    "api/index.py": {
-      "includeFiles": "backend/**",
-      "excludeFiles": "backend/{tests,ml,docs}/**"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "root": "frontend/"
+    },
+    "backend": {
+      "root": "backend/",
+      "entrypoint": "app.main:app"
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
 }
