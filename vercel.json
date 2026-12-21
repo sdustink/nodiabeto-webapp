@@ -1,0 +1,15 @@
+{
+  "framework": null,
+  "buildCommand": null,
+  "outputDirectory": "frontend",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/", "destination": "/login.html" }
+  ],
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "backend/**",
+      "excludeFiles": "backend/{tests,ml,docs}/**"
+    }
+  }
+}
