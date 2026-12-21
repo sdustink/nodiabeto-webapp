@@ -11,8 +11,14 @@ def _path(env_name: str, default: Path) -> Path:
     return path if path.is_absolute() else (BASE_DIR / path)
 
 
+ON_VERCEL = bool(os.getenv("VERCEL"))
+
 MODEL_PATH = _path("MODEL_PATH", BASE_DIR / "model" / "model.pkl")
-DATABASE_PATH = _path("DATABASE_PATH", BASE_DIR / "data" / "nodiabeto.db")
+# Di Vercel hanya /tmp yang bisa ditulis (data sementara).
+DATABASE_PATH = _path(
+    "DATABASE_PATH",
+    Path("/tmp/nodiabeto.db") if ON_VERCEL else BASE_DIR / "data" / "nodiabeto.db",
+)
 
 
 def _default_frontend() -> Path:
@@ -29,7 +35,7 @@ FRONTEND_DIR = _path("FRONTEND_DIR", _default_frontend())
 SESSION_COOKIE = "session"
 SESSION_DAYS = int(os.getenv("SESSION_DAYS", "7"))
 # Set COOKIE_SECURE=true when the site is served over HTTPS (any real deployment).
-COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true" if ON_VERCEL else "false").lower() == "true"
 
 # Share of diagnosed diabetes in the full BRFSS 2015 file, and in the 50/50 training file.
 # Used to turn the model score into an approximate real-world probability.

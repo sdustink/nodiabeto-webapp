@@ -53,8 +53,15 @@ def init_db(path: Path = None) -> None:
         conn.close()
 
 
+_ready = False
+
+
 def get_db():
     """FastAPI dependency: one connection per request."""
+    global _ready
+    if not _ready:  # jaga-jaga bila lifespan tidak dijalankan (serverless)
+        init_db()
+        _ready = True
     conn = connect()
     try:
         yield conn
