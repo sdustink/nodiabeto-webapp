@@ -25,7 +25,7 @@ docs/API.md          dokumentasi endpoint
 tests/               pengujian
 ```
 
-## Ukuran (batas 200 MB)
+## Ukuran
 
 Hanya 3 library yang dipasang di server: `fastapi`, `uvicorn`, `numpy`. scikit-learn, xgboost, scipy,
 dan pandas **tidak** dipakai saat berjalan, karena model sudah diekspor ke array numpy.
@@ -37,8 +37,6 @@ dan pandas **tidak** dipakai saat berjalan, karena model sudah diekspor ke array
 | fastapi + uvicorn + dependensinya (pydantic, starlette, dst.) | sekitar 20 MB (perkiraan) |
 | File frontend | sekitar 0,3 MB |
 | **Total** | **sekitar 90 MB** |
-
-Jika scikit-learn, xgboost, dan scipy ikut dipasang di server, totalnya melewati 200 MB. Jangan lakukan itu.
 
 ## Menjalankan di komputer sendiri
 
