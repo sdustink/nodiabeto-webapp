@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.pytest_cache/
+
+# local database
+/data/
+*.db
+
+# training data is not committed (see README)
+ml/data/*.csv

@@ -1,0 +1,48 @@
+{
+  "model": "XGBoost",
+  "stage": "modified (tuned)",
+  "inputs": [
+    "GenHlth",
+    "HighBP",
+    "BMI",
+    "HighChol",
+    "DiffWalk",
+    "Age",
+    "HeartDiseaseorAttack",
+    "PhysHlth",
+    "Education",
+    "PhysActivity"
+  ],
+  "model_columns": [
+    "BMI",
+    "GenHlth",
+    "Age",
+    "PhysHlth",
+    "Education",
+    "HighBP",
+    "HighChol",
+    "DiffWalk",
+    "HeartDiseaseorAttack",
+    "PhysActivity",
+    "poor_health",
+    "poor_and_limited",
+    "bp_and_chol",
+    "low_education",
+    "inactive_obese"
+  ],
+  "n_trees": 600,
+  "reference_mean_score": 34.4,
+  "test_rows": 13812,
+  "test_accuracy": 0.7428,
+  "test_auc_roc": 0.818,
+  "thresholds": {
+    "default": 0.5,
+    "accuracy_optimal": 0.51,
+    "screening_recall_0.85": 0.43
+  },
+  "uncertain_range": null,
+  "cv_accuracy": null,
+  "notebook_test": null,
+  "confident_subset": null,
+  "sklearn_version_of_original": "1.6.1"
+}
